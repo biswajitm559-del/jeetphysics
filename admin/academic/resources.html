@@ -18,7 +18,7 @@
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 
   <!-- Base Styles -->
-  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/style.css?v=20261216" />
 
   <!-- Import Map for Supabase in Browser -->
   <script type="importmap">
@@ -1468,8 +1468,8 @@
 
   <!-- Client-side Logic Module -->
   <script type="module">
-    import { supabase, AcademicService } from '/lib/supabaseClient.js?v=5p2';
-    import { AdminAuthGuard } from '/admin/auth-guard.js';
+    import { supabase, AcademicService } from '/lib/supabaseClient.js?v=20261216';
+    import { AdminAuthGuard } from '/admin/auth-guard.js?v=20261216';
 
     // State Elements
     const stateLoading = document.getElementById('stateLoading');

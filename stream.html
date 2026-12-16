@@ -30,7 +30,7 @@
   <script src="https://unpkg.com/@phosphor-icons/web@2.1.1/src/index.js"></script>
 
   <!-- Base Styles -->
-  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/style.css?v=20261216" />
 
   <!-- Import Map for Supabase in Browser -->
   <script type="importmap">
@@ -305,7 +305,7 @@
   </div>
 
   <script type="module">
-    import { AcademicService, formatPublicServiceError } from '/lib/supabaseClient.js';
+    import { AcademicService, formatPublicServiceError } from '/lib/supabaseClient.js?v=20261216';
 
     const loadingState = document.getElementById('loadingState');
     const errorState = document.getElementById('errorState');
@@ -557,6 +557,6 @@
 
     loadStreamPage();
   </script>
-  <script type="module" src="/lib/navbar.js"></script>
+  <script type="module" src="/lib/navbar.js?v=20261216"></script>
 </body>
 </html>

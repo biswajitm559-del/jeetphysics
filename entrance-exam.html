@@ -30,10 +30,10 @@
   <script src="https://unpkg.com/@phosphor-icons/web@2.1.1/src/index.js"></script>
 
   <!-- Base Styles -->
-  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/style.css?v=20261216" />
 
   <!-- Protected Canvas Viewer Stylesheet -->
-  <link rel="stylesheet" href="/lib/protectedViewer.css" />
+  <link rel="stylesheet" href="/lib/protectedViewer.css?v=20261216" />
 
   <!-- Import Map for Supabase in Browser -->
   <script type="importmap">
@@ -464,12 +464,12 @@
   </footer>
 
   <!-- Centralized Navbar Script -->
-  <script type="module" src="/lib/navbar.js"></script>
+  <script type="module" src="/lib/navbar.js?v=20261216"></script>
 
   <!-- Page Controller Logic -->
   <script type="module">
-    import { AcademicService } from '/lib/supabaseClient.js';
-    import { openProtectedViewerModal } from '/lib/protectedViewer.js';
+    import { AcademicService } from '/lib/supabaseClient.js?v=20261216';
+    import { openProtectedViewerModal } from '/lib/protectedViewer.js?v=20261216';
 
     // Global file viewer handler
     window.viewResourceFile = function(fileId, title) {

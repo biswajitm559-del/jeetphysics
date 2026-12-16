@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 
   <!-- Base Styles -->
-  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/style.css?v=20261216" />
 
   <!-- Import Map for Supabase in Browser -->
   <script type="importmap">
@@ -284,8 +284,8 @@
   </div>
 
   <script type="module">
-    import { supabase, AcademicService } from '/lib/supabaseClient.js';
-    import { AdminAuthGuard } from '/admin/auth-guard.js';
+    import { supabase, AcademicService } from '/lib/supabaseClient.js?v=20261216';
+    import { AdminAuthGuard } from '/admin/auth-guard.js?v=20261216';
 
     const loginForm = document.getElementById('loginForm');
     const emailInput = document.getElementById('email');

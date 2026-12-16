@@ -30,8 +30,8 @@
   <script src="https://unpkg.com/@phosphor-icons/web@2.1.1/src/index.js"></script>
 
   <!-- Base Styles -->
-  <link rel="stylesheet" href="/style.css" />
-  <link rel="stylesheet" href="/lib/protectedViewer.css" />
+  <link rel="stylesheet" href="/style.css?v=20261216" />
+  <link rel="stylesheet" href="/lib/protectedViewer.css?v=20261216" />
 
   <!-- Import Map for Supabase in Browser -->
   <script type="importmap">
@@ -540,8 +540,8 @@
 
   <!-- Client-side Routing & Data Controller -->
   <script type="module">
-    import { supabase, AcademicService, formatPublicServiceError } from '/lib/supabaseClient.js';
-    import { mountProtectedViewer } from '/lib/protectedViewer.js';
+    import { supabase, AcademicService, formatPublicServiceError } from '/lib/supabaseClient.js?v=20261216';
+    import { mountProtectedViewer } from '/lib/protectedViewer.js?v=20261216';
 
     // UI Elements
     const loadingState = document.getElementById('loadingState');
@@ -925,6 +925,6 @@
     // Launch
     initPaperPage();
   </script>
-  <script type="module" src="/lib/navbar.js"></script>
+  <script type="module" src="/lib/navbar.js?v=20261216"></script>
 </body>
 </html>
