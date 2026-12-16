@@ -466,7 +466,7 @@
           The requested paper could not be found under the specified subject and semester hierarchy.
         </p>
         <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
-          <a href="/semesters/physics/semester-i" class="btn-download" style="background: var(--blue-600);">Browse Physics Semesters</a>
+          <a href="/subjects/science/physics" class="btn-download" style="background: var(--blue-600);">Browse Physics Semesters</a>
           <a href="/" class="btn-secondary">Return Home</a>
         </div>
       </div>
@@ -540,7 +540,7 @@
 
   <!-- Client-side Routing & Data Controller -->
   <script type="module">
-    import { supabase, AcademicService } from '/lib/supabaseClient.js';
+    import { supabase, AcademicService, formatPublicServiceError } from '/lib/supabaseClient.js';
     import { mountProtectedViewer } from '/lib/protectedViewer.js';
 
     // UI Elements
@@ -755,9 +755,10 @@
 
       } catch (err) {
         console.error('Error rendering resource chips:', err);
+        const friendly = formatPublicServiceError(err, 'Unable to Load Categories');
         resourceChipsGrid.innerHTML = `
-          <div style="grid-column: 1 / -1; color: var(--text-muted); font-size: 0.88rem;">
-            Unable to load resource categories.
+          <div style="grid-column: 1 / -1; color: #fca5a5; font-size: 0.88rem; padding: 14px; background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: var(--radius-md);">
+            ${escapeHtml(friendly.message)}
           </div>
         `;
       }
@@ -828,10 +829,11 @@
 
       } catch (err) {
         console.error('Error rendering syllabus section:', err);
+        const friendly = formatPublicServiceError(err, 'Syllabus Unavailable');
         syllabusContainer.innerHTML = `
           <div class="empty-state-card">
             <p class="empty-state-text" style="color: #fca5a5;">
-              An error occurred while loading the syllabus. Please refresh the page.
+              ${escapeHtml(friendly.message)}
             </p>
           </div>
         `;
@@ -894,11 +896,11 @@
         // Update Dynamic SEO & Schema
         updatePageMetadata(stream, subject, semester, paper);
 
-        // Render Dynamic Resource Chips (Authoritative Visibility)
-        await renderResourceChips(stream, subject, semester, paper);
-
-        // Render Official Syllabus Viewer
-        await renderSyllabusSection(paper);
+        // Render Dynamic Resource Chips & Official Syllabus Viewer concurrently
+        await Promise.all([
+          renderResourceChips(stream, subject, semester, paper),
+          renderSyllabusSection(paper)
+        ]);
 
         // Reveal Main State
         loadingState.style.display = 'none';
@@ -907,10 +909,8 @@
 
       } catch (err) {
         console.error('Fatal initialization error:', err);
-        showError(
-          'System Connection Notice',
-          'Unable to reach the academic curriculum database. Please check your internet connection and reload.'
-        );
+        const friendly = formatPublicServiceError(err, 'System Connection Notice');
+        showError(friendly.title, friendly.message);
       }
     }
 

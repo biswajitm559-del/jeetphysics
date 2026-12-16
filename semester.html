@@ -387,7 +387,7 @@
 
       <!-- Semester Tabs Switcher -->
       <nav aria-label="Semester Switcher" class="sem-switcher" id="semSwitcher">
-        <!-- Populated dynamically with Semesters I through VI -->
+        <!-- Populated dynamically with active semesters -->
       </nav>
 
       <!-- Theory Courses Group -->
@@ -420,7 +420,7 @@
   </div>
 
   <script type="module">
-    import { supabase, AcademicService } from '/lib/supabaseClient.js';
+    import { supabase, AcademicService, formatPublicServiceError } from '/lib/supabaseClient.js';
 
     // UI Elements
     const loadingState = document.getElementById('loadingState');
@@ -548,10 +548,11 @@
 
       try {
         // If semester was not specified, dynamically resolve the first active semester for this subject
+        let prefetchedSemesters = null;
         if (!semesterSlug) {
-          const sems = await AcademicService.getSemesters(streamSlug, subjectSlug);
-          if (sems && sems.length > 0) {
-            semesterSlug = sems[0].slug;
+          prefetchedSemesters = await AcademicService.getSemesters(streamSlug, subjectSlug);
+          if (prefetchedSemesters && prefetchedSemesters.length > 0) {
+            semesterSlug = prefetchedSemesters[0].slug;
           } else {
             showError(
               'No Semesters Found',
@@ -575,8 +576,11 @@
         const subject = semester.subjects;
         const stream = subject.academic_streams;
 
-        // 2. Fetch all semesters for subject to populate switcher tabs
-        const allSemesters = await AcademicService.getSemesters(stream.slug, subject.slug);
+        // 2. Fetch semester switcher tabs (reusing prefetched list if already loaded) & papers in parallel
+        const [allSemesters, papers] = await Promise.all([
+          prefetchedSemesters ? Promise.resolve(prefetchedSemesters) : AcademicService.getSemesters(stream.slug, subject.slug),
+          AcademicService.getPapersBySemester(stream.slug, subject.slug, semester.slug)
+        ]);
 
         semSwitcher.innerHTML = allSemesters.map(s => {
           const isActive = s.slug === semester.slug;
@@ -598,8 +602,7 @@
         semTitle.textContent = `${subject.name} — ${semester.name}`;
         updatePageMetadata(stream, subject, semester);
 
-        // 4. Fetch all papers for this semester
-        const papers = await AcademicService.getPapersBySemester(stream.slug, subject.slug, semester.slug);
+        // 4. Group papers for this semester
 
         const theoryPapers = papers.filter(p => p.paper_type === 'THEORY');
         const labPapers = papers.filter(p => p.paper_type === 'LAB');
@@ -642,10 +645,8 @@
 
       } catch (err) {
         console.error('Semester initialization error:', err);
-        showError(
-          'Curriculum Connection Notice',
-          'Could not retrieve semester data from the database. Please reload the page.'
-        );
+        const friendly = formatPublicServiceError(err, 'Curriculum Connection Notice');
+        showError(friendly.title, friendly.message);
       }
     }
 

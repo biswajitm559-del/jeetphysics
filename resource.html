@@ -638,8 +638,9 @@
 
   <!-- Client-side Routing & Multi-Stage Discovery Controller -->
   <script type="module">
-    import { supabase, AcademicService } from '/lib/supabaseClient.js';
+    import { supabase, AcademicService, formatPublicServiceError } from '/lib/supabaseClient.js';
     import { openProtectedViewerModal } from '/lib/protectedViewer.js';
+    import { getResourceCategoryUrl } from '/lib/navbar.js';
 
     // UI Elements
     const loadingState = document.getElementById('loadingState');
@@ -965,12 +966,10 @@
         return;
       }
 
-      const dedicatedSlugs = ['previous-year-questions', 'unit-wise-notes', 'unit-wise-qna', 'lab-manuals', 'viva-questions', 'experiment-notes', 'study-material', 'other-resources', 'formulae-bank', 'solved-numericals'];
-
       itemsContainer.innerHTML = `
         <div class="discovery-grid">
           ${types.map(rt => {
-            const targetUrl = dedicatedSlugs.includes(rt.slug) ? `/${rt.slug}` : `/resources/${rt.slug}`;
+            const targetUrl = getResourceCategoryUrl(rt);
             return `
               <a href="${targetUrl}" class="discovery-card">
                 <div class="discovery-card-top">
@@ -1114,7 +1113,7 @@
 
     async function renderLevel3(resourceType, stream, subject, isGeneric) {
       const basePrefix = makeBasePrefix(isGeneric, resourceType.slug);
-      const semesters = await AcademicService.getSemesters(subject.id);
+      const semesters = await AcademicService.getSemesters(stream.slug, subject.slug);
 
       resourceCategory.textContent = resourceType.category || 'ACADEMIC';
       paperCodePill.style.display = 'none';
@@ -1124,7 +1123,7 @@
       if (btnBackText) btnBackText.textContent = `Back to ${stream.name}`;
       resourceIcon.textContent = resourceType.icon || '📝';
       resourceTitle.textContent = `${resourceType.display_name} — ${subject.name}`;
-      resourceDescription.textContent = `Select a semester (Semesters I to VI) to browse available course papers and ${resourceType.display_name.toLowerCase()}.`;
+      resourceDescription.textContent = 'Select a semester to browse available course papers and resources.';
       if (navPaperLink) {
         navPaperLink.href = `/subjects/${stream.slug}/${subject.slug}`;
         navPaperLink.textContent = `${subject.name} Overview`;
@@ -1178,7 +1177,7 @@
 
     async function renderLevel4(resourceType, stream, subject, semester, isGeneric) {
       const basePrefix = makeBasePrefix(isGeneric, resourceType.slug);
-      const papers = await AcademicService.getPapersBySemester(semester.id);
+      const papers = await AcademicService.getPapersBySemester(stream.slug, subject.slug, semester.slug);
 
       const applicablePapers = (papers || []).filter(p => {
         if (resourceType.applicable_paper_type === 'BOTH') return true;
@@ -1402,58 +1401,72 @@
           }
           await renderLevel1(resourceType, params.isGenericPrefix);
         } else if (params.level === 2) {
-          const resourceType = await AcademicService.getResourceTypeBySlug(params.resourceSlug);
+          const [resourceType, stream] = await Promise.all([
+            AcademicService.getResourceTypeBySlug(params.resourceSlug),
+            AcademicService.getStreamBySlug(params.streamSlug)
+          ]);
           if (!resourceType) {
             showError('Resource Category Not Found', `The resource category "${params.resourceSlug}" is not registered.`);
             return;
           }
-          const stream = await AcademicService.getStreamBySlug(params.streamSlug);
           if (!stream) {
             showError('Stream Not Found', `The academic stream "${params.streamSlug}" does not exist.`);
             return;
           }
           await renderLevel2(resourceType, stream, params.isGenericPrefix);
         } else if (params.level === 3) {
-          const resourceType = await AcademicService.getResourceTypeBySlug(params.resourceSlug);
+          const [resourceType, subject] = await Promise.all([
+            AcademicService.getResourceTypeBySlug(params.resourceSlug),
+            AcademicService.getSubjectBySlug(params.streamSlug, params.subjectSlug)
+          ]);
           if (!resourceType) {
             showError('Resource Category Not Found', `The resource category "${params.resourceSlug}" is not registered.`);
             return;
           }
-          const stream = await AcademicService.getStreamBySlug(params.streamSlug);
-          if (!stream) {
-            showError('Stream Not Found', `The academic stream "${params.streamSlug}" does not exist.`);
-            return;
-          }
-          const subject = await AcademicService.getSubjectBySlug(params.streamSlug, params.subjectSlug);
           if (!subject) {
+            const stream = await AcademicService.getStreamBySlug(params.streamSlug);
+            if (!stream) {
+              showError('Stream Not Found', `The academic stream "${params.streamSlug}" does not exist.`);
+              return;
+            }
             showError('Subject Not Found', `Could not resolve subject "${params.subjectSlug}" under ${stream.name}.`);
             return;
           }
+          const stream = subject.academic_streams || { slug: params.streamSlug, name: params.streamSlug };
           await renderLevel3(resourceType, stream, subject, params.isGenericPrefix);
         } else if (params.level === 4) {
-          const resourceType = await AcademicService.getResourceTypeBySlug(params.resourceSlug);
+          const [resourceType, semester] = await Promise.all([
+            AcademicService.getResourceTypeBySlug(params.resourceSlug),
+            AcademicService.getSemesterBySlug(params.streamSlug, params.subjectSlug, params.semesterSlug)
+          ]);
           if (!resourceType) {
             showError('Resource Category Not Found', `The resource category "${params.resourceSlug}" is not registered.`);
             return;
           }
-          const stream = await AcademicService.getStreamBySlug(params.streamSlug);
-          if (!stream) {
-            showError('Stream Not Found', `The academic stream "${params.streamSlug}" does not exist.`);
-            return;
-          }
-          const subject = await AcademicService.getSubjectBySlug(params.streamSlug, params.subjectSlug);
-          if (!subject) {
-            showError('Subject Not Found', `Could not resolve subject "${params.subjectSlug}" under ${stream.name}.`);
-            return;
-          }
-          const semester = await AcademicService.getSemesterBySlug(params.streamSlug, params.subjectSlug, params.semesterSlug);
           if (!semester) {
+            const [stream, subject] = await Promise.all([
+              AcademicService.getStreamBySlug(params.streamSlug),
+              AcademicService.getSubjectBySlug(params.streamSlug, params.subjectSlug)
+            ]);
+            if (!stream) {
+              showError('Stream Not Found', `The academic stream "${params.streamSlug}" does not exist.`);
+              return;
+            }
+            if (!subject) {
+              showError('Subject Not Found', `Could not resolve subject "${params.subjectSlug}" under ${stream.name}.`);
+              return;
+            }
             showError('Semester Not Found', `Could not resolve semester "${params.semesterSlug}" under ${subject.name}.`);
             return;
           }
+          const subject = semester.subjects;
+          const stream = subject.academic_streams || { slug: params.streamSlug, name: params.streamSlug };
           await renderLevel4(resourceType, stream, subject, semester, params.isGenericPrefix);
         } else if (params.level === 5) {
-          const paper = await AcademicService.getPaperBySlug(params.streamSlug, params.subjectSlug, params.semesterSlug, params.paperSlug);
+          const [paper, resourceType] = await Promise.all([
+            AcademicService.getPaperBySlug(params.streamSlug, params.subjectSlug, params.semesterSlug, params.paperSlug),
+            AcademicService.getResourceTypeBySlug(params.resourceSlug)
+          ]);
           if (!paper) {
             showError('Paper Not Found', `Could not resolve paper "${params.paperSlug}" under ${params.subjectSlug.toUpperCase()} / ${params.semesterSlug.toUpperCase()}.`);
             return;
@@ -1461,7 +1474,6 @@
           const semester = paper.semesters;
           const subject = semester.subjects;
           const stream = subject.academic_streams || { slug: params.streamSlug || 'science', name: 'Science' };
-          const resourceType = await AcademicService.getResourceTypeBySlug(params.resourceSlug);
           if (!resourceType) {
             showError('Resource Category Not Found', `The resource category "${params.resourceSlug}" is not registered.`);
             return;
@@ -1475,7 +1487,8 @@
 
       } catch (err) {
         console.error('Fatal resource initialization error:', err);
-        showError('Database Connection Notice', 'Unable to communicate with the curriculum database. Please check your network and reload.');
+        const friendly = formatPublicServiceError(err, 'Database Connection Notice');
+        showError(friendly.title, friendly.message);
       }
     }
 

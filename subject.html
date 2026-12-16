@@ -318,7 +318,7 @@
             <div style="font-size: 2.4rem; margin-bottom: 12px;">📋</div>
             <h3 style="font-family: var(--font-head); color: var(--text-primary); font-size: 1.2rem;">Curriculum Coming Soon</h3>
             <p style="color: var(--text-secondary); font-size: 0.9rem; max-width: 440px; margin: 8px auto 0;">
-              No active semester papers are published for this subject yet.
+              No active semesters have been registered for this subject yet.
             </p>
           </div>
         </div>
@@ -328,7 +328,7 @@
   </div>
 
   <script type="module">
-    import { AcademicService } from '/lib/supabaseClient.js';
+    import { AcademicService, formatPublicServiceError } from '/lib/supabaseClient.js';
 
     const loadingState = document.getElementById('loadingState');
     const errorState = document.getElementById('errorState');
@@ -487,7 +487,8 @@
 
       } catch (err) {
         console.error('Error loading subject page:', err);
-        showError('Unable to Load Subject', err.message || 'A network error occurred.');
+        const friendly = formatPublicServiceError(err, 'Unable to Load Subject');
+        showError(friendly.title, friendly.message);
       }
     }
 

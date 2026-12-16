@@ -1623,71 +1623,91 @@
     // ------------------------------------------------------------------------
 
     async function loadStreams() {
-      streams = await AcademicService.getStreams();
-      selStream.innerHTML = streams.map(s => `<option value="${s.slug}">${s.name}</option>`).join('');
-      if (streams.length > 0) {
-        selStream.value = streams[0].slug;
-        await loadSubjects();
-      } else {
-        selSubject.innerHTML = '<option value="">No streams available</option>';
-        selSemester.innerHTML = '<option value="">No subjects available</option>';
-        selPaper.innerHTML = '<option value="">No papers available</option>';
-        resourceListContainer.innerHTML = '';
+      try {
+        streams = await AcademicService.getStreams();
+        selStream.innerHTML = streams.map(s => `<option value="${s.slug}">${s.name}</option>`).join('');
+        if (streams.length > 0) {
+          selStream.value = streams[0].slug;
+          await loadSubjects();
+        } else {
+          selSubject.innerHTML = '<option value="">No streams available</option>';
+          selSemester.innerHTML = '<option value="">No subjects available</option>';
+          selPaper.innerHTML = '<option value="">No papers available</option>';
+          resourceListContainer.innerHTML = '';
+        }
+      } catch (err) {
+        console.error('Error loading streams:', err);
+        showToast(err.message || 'Failed to load academic streams', 'error');
       }
     }
 
     async function loadSubjects() {
-      const streamSlug = selStream.value;
-      subjects = await AcademicService.getSubjects(streamSlug);
-      selSubject.innerHTML = subjects.map(s => `<option value="${s.slug}">${s.name}</option>`).join('');
-      if (subjects.length > 0) {
-        selSubject.value = subjects[0].slug;
-        await loadSemesters();
-      } else {
-        selSemester.innerHTML = '<option value="">No subjects available</option>';
-        selPaper.innerHTML = '<option value="">No papers available</option>';
-        resourceListContainer.innerHTML = '';
+      try {
+        const streamSlug = selStream.value;
+        subjects = await AcademicService.getSubjects(streamSlug);
+        selSubject.innerHTML = subjects.map(s => `<option value="${s.slug}">${s.name}</option>`).join('');
+        if (subjects.length > 0) {
+          selSubject.value = subjects[0].slug;
+          await loadSemesters();
+        } else {
+          selSemester.innerHTML = '<option value="">No subjects available</option>';
+          selPaper.innerHTML = '<option value="">No papers available</option>';
+          resourceListContainer.innerHTML = '';
+        }
+      } catch (err) {
+        console.error('Error loading subjects:', err);
+        showToast(err.message || 'Failed to load subjects', 'error');
       }
     }
 
     async function loadSemesters() {
-      const streamSlug = selStream.value;
-      const subjectSlug = selSubject.value;
-      semesters = await AcademicService.getSemesters(streamSlug, subjectSlug);
-      selSemester.innerHTML = semesters.map(s => `<option value="${s.slug}">${s.name}</option>`).join('');
-      if (semesters.length > 0) {
-        selSemester.value = semesters[0].slug;
-        await loadPapers();
-      } else {
-        selPaper.innerHTML = '<option value="">No semesters available</option>';
-        resourceListContainer.innerHTML = '';
+      try {
+        const streamSlug = selStream.value;
+        const subjectSlug = selSubject.value;
+        semesters = await AcademicService.getSemesters(streamSlug, subjectSlug);
+        selSemester.innerHTML = semesters.map(s => `<option value="${s.slug}">${s.name}</option>`).join('');
+        if (semesters.length > 0) {
+          selSemester.value = semesters[0].slug;
+          await loadPapers();
+        } else {
+          selPaper.innerHTML = '<option value="">No semesters available</option>';
+          resourceListContainer.innerHTML = '';
+        }
+      } catch (err) {
+        console.error('Error loading semesters:', err);
+        showToast(err.message || 'Failed to load semesters', 'error');
       }
     }
 
     async function loadPapers() {
-      const streamSlug = selStream.value;
-      const subjectSlug = selSubject.value;
-      const semesterSlug = selSemester.value;
-      papers = await AcademicService.getPapersBySemester(streamSlug, subjectSlug, semesterSlug);
+      try {
+        const streamSlug = selStream.value;
+        const subjectSlug = selSubject.value;
+        const semesterSlug = selSemester.value;
+        papers = await AcademicService.getPapersBySemester(streamSlug, subjectSlug, semesterSlug);
 
-      if (papers.length > 0) {
-        selPaper.innerHTML = papers.map(p => `
-          <option value="${p.id}" data-type="${p.paper_type}">
-            ${p.paper_code}: ${p.name} (${p.paper_type})
-          </option>
-        `).join('');
+        if (papers.length > 0) {
+          selPaper.innerHTML = papers.map(p => `
+            <option value="${p.id}" data-type="${p.paper_type}">
+              ${p.paper_code}: ${p.name} (${p.paper_type})
+            </option>
+          `).join('');
 
-        currentPaper = papers[0];
-        updateActivePaperHeader();
-        await updateCompatibleResourceTypes();
-        await loadResources();
-      } else {
-        selPaper.innerHTML = '<option value="">No papers available</option>';
-        currentPaper = null;
-        lblPaperCode.textContent = '—';
-        lblPaperTitle.textContent = 'No Papers Found';
-        lblResourceCount.textContent = '(0 resources)';
-        resourceListContainer.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--text-muted);">No papers registered under this semester.</div>';
+          currentPaper = papers[0];
+          updateActivePaperHeader();
+          await updateCompatibleResourceTypes();
+          await loadResources();
+        } else {
+          selPaper.innerHTML = '<option value="">No papers available</option>';
+          currentPaper = null;
+          lblPaperCode.textContent = '—';
+          lblPaperTitle.textContent = 'No Papers Found';
+          lblResourceCount.textContent = '(0 resources)';
+          resourceListContainer.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--text-muted);">No papers registered under this semester.</div>';
+        }
+      } catch (err) {
+        console.error('Error loading papers:', err);
+        showToast(err.message || 'Failed to load papers', 'error');
       }
     }
 
@@ -1695,7 +1715,13 @@
       if (!currentPaper) return;
 
       if (allResourceTypes.length === 0) {
-        allResourceTypes = await AcademicService.getResourceTypes();
+        try {
+          allResourceTypes = await AcademicService.getResourceTypes();
+        } catch (err) {
+          console.error('Error loading resource types:', err);
+          showToast(err.message || 'Failed to load resource categories', 'error');
+          return;
+        }
       }
 
       // Filter: Theory paper -> THEORY + BOTH; Lab paper -> LAB + BOTH
@@ -1800,7 +1826,13 @@
 
     async function updateEntranceResourceTypes() {
       if (allResourceTypes.length === 0) {
-        allResourceTypes = await AcademicService.getResourceTypes();
+        try {
+          allResourceTypes = await AcademicService.getResourceTypes();
+        } catch (err) {
+          console.error('Error loading resource types:', err);
+          showToast(err.message || 'Failed to load resource categories', 'error');
+          return;
+        }
       }
       const activeTypes = allResourceTypes.filter(rt => rt.is_active);
       selEntranceResourceType.innerHTML = `

@@ -305,7 +305,7 @@
   </div>
 
   <script type="module">
-    import { AcademicService } from '/lib/supabaseClient.js';
+    import { AcademicService, formatPublicServiceError } from '/lib/supabaseClient.js';
 
     const loadingState = document.getElementById('loadingState');
     const errorState = document.getElementById('errorState');
@@ -469,7 +469,8 @@
           return;
         } catch (err) {
           console.error('Error loading academic streams:', err);
-          showError('Unable to Load Streams', err.message || 'A network error occurred.');
+          const friendly = formatPublicServiceError(err, 'Unable to Load Streams');
+          showError(friendly.title, friendly.message);
           return;
         }
       }
@@ -541,7 +542,8 @@
 
       } catch (err) {
         console.error('Error loading stream page:', err);
-        showError('Unable to Load Stream', err.message || 'A network error occurred.');
+        const friendly = formatPublicServiceError(err, 'Unable to Load Stream');
+        showError(friendly.title, friendly.message);
       }
     }
 

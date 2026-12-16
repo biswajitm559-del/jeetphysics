@@ -1026,6 +1026,7 @@
                   <th style="width: 80px;">Unit?</th>
                   <th style="width: 80px;">Year?</th>
                   <th style="width: 90px;">On Paper?</th>
+                  <th style="width: 90px;">In Nav?</th>
                   <th style="width: 100px;">Status</th>
                   <th style="width: 120px; text-align: right;">Actions</th>
                 </tr>
@@ -1399,6 +1400,10 @@
             <label class="checkbox-label">
               <input type="checkbox" id="categoryShowOnPaper" checked />
               <span>Show on Paper Page (if resources published)</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="categoryShowInNavbar" />
+              <span>Show in Public Navigation</span>
             </label>
             <label class="checkbox-label">
               <input type="checkbox" id="categoryIsActive" checked />
@@ -2628,7 +2633,7 @@
 
     function renderCategoriesTable() {
       if (allCategories.length === 0) {
-        categoriesTableBody.innerHTML = `<tr><td colspan="10" style="text-align: center; color: var(--text-muted); padding: 32px;">No resource categories found.</td></tr>`;
+        categoriesTableBody.innerHTML = `<tr><td colspan="11" style="text-align: center; color: var(--text-muted); padding: 32px;">No resource categories found.</td></tr>`;
         return;
       }
 
@@ -2642,6 +2647,7 @@
           <td>${c.requires_unit ? '✅' : '—'}</td>
           <td>${c.requires_exam_year ? '✅' : '—'}</td>
           <td>${c.show_on_paper ? '✅' : '❌'}</td>
+          <td>${c.show_in_navbar ? '✅' : '❌'}</td>
           <td>
             <button class="status-toggle" data-action="toggle-category" data-id="${c.id}" onclick="window.toggleCategoryActive('${c.id}')" title="Toggle active status">
               <span class="badge ${c.is_active ? 'badge-active' : 'badge-inactive'}">${c.is_active ? 'Active' : 'Inactive'}</span>
@@ -2668,6 +2674,7 @@
       document.getElementById('categoryApplicable').value = 'BOTH';
       document.getElementById('categoryDisplayOrder').value = allCategories.length + 1;
       document.getElementById('categoryShowOnPaper').checked = true;
+      document.getElementById('categoryShowInNavbar').checked = false;
       document.getElementById('categoryIsActive').checked = true;
       openModal(categoryModal);
     });
@@ -2696,6 +2703,7 @@
       document.getElementById('categoryRequiresUnit').checked = Boolean(c.requires_unit);
       document.getElementById('categoryRequiresYear').checked = Boolean(c.requires_exam_year);
       document.getElementById('categoryShowOnPaper').checked = Boolean(c.show_on_paper);
+      document.getElementById('categoryShowInNavbar').checked = Boolean(c.show_in_navbar);
       document.getElementById('categoryIsActive').checked = Boolean(c.is_active);
       openModal(categoryModal);
     };
@@ -2718,6 +2726,7 @@
         requiresUnit: document.getElementById('categoryRequiresUnit').checked,
         requiresExamYear: document.getElementById('categoryRequiresYear').checked,
         showOnPaper: document.getElementById('categoryShowOnPaper').checked,
+        showInNavbar: document.getElementById('categoryShowInNavbar').checked,
         isActive: document.getElementById('categoryIsActive').checked
       };
 
