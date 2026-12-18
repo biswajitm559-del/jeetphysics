@@ -989,9 +989,9 @@
       `;
     }
 
-    async function renderLevel1(resourceType, isGeneric) {
+    async function renderLevel1(resourceType, isGeneric, prefetchedStreams = null) {
       const basePrefix = makeBasePrefix(isGeneric, resourceType.slug);
-      const streams = await AcademicService.getStreams();
+      const streams = prefetchedStreams || await AcademicService.getStreams();
 
       resourceCategory.textContent = resourceType.category || 'ACADEMIC';
       paperCodePill.style.display = 'none';
@@ -1049,9 +1049,9 @@
       `;
     }
 
-    async function renderLevel2(resourceType, stream, isGeneric) {
+    async function renderLevel2(resourceType, stream, isGeneric, prefetchedSubjects = null) {
       const basePrefix = makeBasePrefix(isGeneric, resourceType.slug);
-      const subjects = await AcademicService.getSubjects(stream.slug);
+      const subjects = prefetchedSubjects || await AcademicService.getSubjects(stream.slug);
 
       resourceCategory.textContent = resourceType.category || 'ACADEMIC';
       paperCodePill.style.display = 'none';
@@ -1111,9 +1111,9 @@
       `;
     }
 
-    async function renderLevel3(resourceType, stream, subject, isGeneric) {
+    async function renderLevel3(resourceType, stream, subject, isGeneric, prefetchedSemesters = null) {
       const basePrefix = makeBasePrefix(isGeneric, resourceType.slug);
-      const semesters = await AcademicService.getSemesters(stream.slug, subject.slug);
+      const semesters = prefetchedSemesters || await AcademicService.getSemesters(stream.slug, subject.slug);
 
       resourceCategory.textContent = resourceType.category || 'ACADEMIC';
       paperCodePill.style.display = 'none';
@@ -1175,9 +1175,9 @@
       `;
     }
 
-    async function renderLevel4(resourceType, stream, subject, semester, isGeneric) {
+    async function renderLevel4(resourceType, stream, subject, semester, isGeneric, prefetchedPapers = null) {
       const basePrefix = makeBasePrefix(isGeneric, resourceType.slug);
-      const papers = await AcademicService.getPapersBySemester(stream.slug, subject.slug, semester.slug);
+      const papers = prefetchedPapers || await AcademicService.getPapersBySemester(stream.slug, subject.slug, semester.slug);
 
       const applicablePapers = (papers || []).filter(p => {
         if (resourceType.applicable_paper_type === 'BOTH') return true;
@@ -1394,16 +1394,20 @@
         if (params.level === 0) {
           await renderLevel0();
         } else if (params.level === 1) {
-          const resourceType = await AcademicService.getResourceTypeBySlug(params.resourceSlug);
+          const [resourceType, streams] = await Promise.all([
+            AcademicService.getResourceTypeBySlug(params.resourceSlug),
+            AcademicService.getStreams()
+          ]);
           if (!resourceType) {
             showError('Resource Category Not Found', `The resource category "${params.resourceSlug}" is not registered.`);
             return;
           }
-          await renderLevel1(resourceType, params.isGenericPrefix);
+          await renderLevel1(resourceType, params.isGenericPrefix, streams);
         } else if (params.level === 2) {
-          const [resourceType, stream] = await Promise.all([
+          const [resourceType, stream, subjects] = await Promise.all([
             AcademicService.getResourceTypeBySlug(params.resourceSlug),
-            AcademicService.getStreamBySlug(params.streamSlug)
+            AcademicService.getStreamBySlug(params.streamSlug),
+            AcademicService.getSubjects(params.streamSlug)
           ]);
           if (!resourceType) {
             showError('Resource Category Not Found', `The resource category "${params.resourceSlug}" is not registered.`);
@@ -1413,11 +1417,12 @@
             showError('Stream Not Found', `The academic stream "${params.streamSlug}" does not exist.`);
             return;
           }
-          await renderLevel2(resourceType, stream, params.isGenericPrefix);
+          await renderLevel2(resourceType, stream, params.isGenericPrefix, subjects);
         } else if (params.level === 3) {
-          const [resourceType, subject] = await Promise.all([
+          const [resourceType, subject, semesters] = await Promise.all([
             AcademicService.getResourceTypeBySlug(params.resourceSlug),
-            AcademicService.getSubjectBySlug(params.streamSlug, params.subjectSlug)
+            AcademicService.getSubjectBySlug(params.streamSlug, params.subjectSlug),
+            AcademicService.getSemesters(params.streamSlug, params.subjectSlug)
           ]);
           if (!resourceType) {
             showError('Resource Category Not Found', `The resource category "${params.resourceSlug}" is not registered.`);
@@ -1433,11 +1438,12 @@
             return;
           }
           const stream = subject.academic_streams || { slug: params.streamSlug, name: params.streamSlug };
-          await renderLevel3(resourceType, stream, subject, params.isGenericPrefix);
+          await renderLevel3(resourceType, stream, subject, params.isGenericPrefix, semesters);
         } else if (params.level === 4) {
-          const [resourceType, semester] = await Promise.all([
+          const [resourceType, semester, papers] = await Promise.all([
             AcademicService.getResourceTypeBySlug(params.resourceSlug),
-            AcademicService.getSemesterBySlug(params.streamSlug, params.subjectSlug, params.semesterSlug)
+            AcademicService.getSemesterBySlug(params.streamSlug, params.subjectSlug, params.semesterSlug),
+            AcademicService.getPapersBySemester(params.streamSlug, params.subjectSlug, params.semesterSlug)
           ]);
           if (!resourceType) {
             showError('Resource Category Not Found', `The resource category "${params.resourceSlug}" is not registered.`);
@@ -1461,7 +1467,7 @@
           }
           const subject = semester.subjects;
           const stream = subject.academic_streams || { slug: params.streamSlug, name: params.streamSlug };
-          await renderLevel4(resourceType, stream, subject, semester, params.isGenericPrefix);
+          await renderLevel4(resourceType, stream, subject, semester, params.isGenericPrefix, papers);
         } else if (params.level === 5) {
           const [paper, resourceType] = await Promise.all([
             AcademicService.getPaperBySlug(params.streamSlug, params.subjectSlug, params.semesterSlug, params.paperSlug),

@@ -523,8 +523,11 @@
       }
 
       try {
-        // 1. Fetch Entrance Exam Record
-        const exam = await AcademicService.getEntranceExamBySlug(examSlug);
+        // 1. Fetch Entrance Exam Record & Available Resource Types concurrently
+        const [exam, resourceTypes] = await Promise.all([
+          AcademicService.getEntranceExamBySlug(examSlug),
+          AcademicService.getResourceTypes()
+        ]);
         if (!exam) {
           container.innerHTML = `
             <div class="state-card" style="border-color: rgba(248, 113, 113, 0.4);">
@@ -542,16 +545,31 @@
           return;
         }
 
-        // 2. Fetch Topics for this Exam
-        const topics = await AcademicService.getEntranceTopics(exam.id);
-
-        // 3. Resolve Active Topic (if slug provided)
+        // 2. Fetch Topics & Published Resources
+        // When no topic filter is supplied, both queries are independent and run concurrently.
+        // When topicSlug is present, resolve the topic ID first so the database query remains scoped.
+        let topics = [];
         let currentTopic = null;
-        if (topicSlug && topics && topics.length > 0) {
-          currentTopic = topics.find(t => t.slug === topicSlug.trim().toLowerCase()) || null;
+        let resources = [];
+
+        if (topicSlug) {
+          topics = await AcademicService.getEntranceTopics(exam.id);
+          if (topics && topics.length > 0) {
+            currentTopic = topics.find(t => t.slug === topicSlug.trim().toLowerCase()) || null;
+          }
+          resources = await AcademicService.getPublishedEntranceResources(
+            exam.id,
+            typeKey || null,
+            currentTopic ? currentTopic.id : null
+          );
+        } else {
+          [topics, resources] = await Promise.all([
+            AcademicService.getEntranceTopics(exam.id),
+            AcademicService.getPublishedEntranceResources(exam.id, typeKey || null, null)
+          ]);
         }
 
-        // 4. Update Document Metadata & Breadcrumbs
+        // 3. Update Document Metadata & Breadcrumbs
         const pageTitle = currentTopic 
           ? `${currentTopic.name} - ${exam.short_name || exam.name} | JeetPhysics`
           : `${exam.name} Preparation Portal | JeetPhysics`;
@@ -559,17 +577,7 @@
 
         updateBreadcrumbs(exam, currentTopic);
 
-        // 5. Fetch Available Resource Types
-        const resourceTypes = await AcademicService.getResourceTypes();
-
-        // 6. Fetch Published Resources
-        const resources = await AcademicService.getPublishedEntranceResources(
-          exam.id,
-          typeKey || null,
-          currentTopic ? currentTopic.id : null
-        );
-
-        // 7. Render Portal Interface
+        // 4. Render Portal Interface
         renderPortal({
           exam,
           topics: topics || [],

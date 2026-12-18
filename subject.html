@@ -429,8 +429,11 @@
       const { streamSlug, subjectSlug } = params;
 
       try {
-        // Resolve subject strictly scoped under parent stream
-        const subject = await AcademicService.getSubjectBySlug(streamSlug, subjectSlug);
+        // Resolve subject and semesters concurrently since both only depend on URL slugs
+        const [subject, semesters] = await Promise.all([
+          AcademicService.getSubjectBySlug(streamSlug, subjectSlug),
+          AcademicService.getSemesters(streamSlug, subjectSlug)
+        ]);
         if (!subject) {
           showError('Subject Not Found', `Subject "${subjectSlug}" does not exist under stream "${streamSlug}".`);
           return;
@@ -452,9 +455,6 @@
         subjectTitle.textContent = `${subject.name} Curriculum`;
         subjectDescription.textContent = subject.description || `Official undergraduate curriculum and semester-wise papers for ${subject.name}.`;
         updatePageMetadata(stream, subject);
-
-        // Fetch active semesters for this stream + subject
-        const semesters = await AcademicService.getSemesters(streamSlug, subjectSlug);
 
         if (!semesters || semesters.length === 0) {
           semestersGrid.style.display = 'none';

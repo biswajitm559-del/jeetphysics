@@ -547,23 +547,32 @@
       let { streamSlug, subjectSlug, semesterSlug } = resolveRouteParams();
 
       try {
-        // If semester was not specified, dynamically resolve the first active semester for this subject
-        let prefetchedSemesters = null;
+        let allSemesters;
+        let papers;
+
         if (!semesterSlug) {
-          prefetchedSemesters = await AcademicService.getSemesters(streamSlug, subjectSlug);
-          if (prefetchedSemesters && prefetchedSemesters.length > 0) {
-            semesterSlug = prefetchedSemesters[0].slug;
-          } else {
+          // If semester was not specified, resolve the first active semester for this subject first
+          allSemesters = await AcademicService.getSemesters(streamSlug, subjectSlug);
+          if (!allSemesters || allSemesters.length === 0) {
             showError(
               'No Semesters Found',
               `No active semesters found for subject "${subjectSlug}". Please select a valid subject.`
             );
             return;
           }
+          semesterSlug = allSemesters[0].slug;
+          const resolvedSubject = allSemesters[0].subjects;
+          const resolvedStream = resolvedSubject.academic_streams;
+          papers = await AcademicService.getPapersBySemester(resolvedStream.slug, resolvedSubject.slug, semesterSlug);
+        } else {
+          // 1. Fetch active semesters (including joined subject + stream fields) & papers concurrently
+          [allSemesters, papers] = await Promise.all([
+            AcademicService.getSemesters(streamSlug, subjectSlug),
+            AcademicService.getPapersBySemester(streamSlug, subjectSlug, semesterSlug)
+          ]);
         }
 
-        // 1. Resolve Semester and Subject strictly with stream context
-        const semester = await AcademicService.getSemesterBySlug(streamSlug, subjectSlug, semesterSlug);
+        const semester = (allSemesters || []).find(s => s.slug === semesterSlug) || null;
 
         if (!semester) {
           showError(
@@ -575,12 +584,6 @@
 
         const subject = semester.subjects;
         const stream = subject.academic_streams;
-
-        // 2. Fetch semester switcher tabs (reusing prefetched list if already loaded) & papers in parallel
-        const [allSemesters, papers] = await Promise.all([
-          prefetchedSemesters ? Promise.resolve(prefetchedSemesters) : AcademicService.getSemesters(stream.slug, subject.slug),
-          AcademicService.getPapersBySemester(stream.slug, subject.slug, semester.slug)
-        ]);
 
         semSwitcher.innerHTML = allSemesters.map(s => {
           const isActive = s.slug === semester.slug;

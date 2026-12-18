@@ -477,7 +477,10 @@
 
       // Case B: Scoped Stream Mode (/subjects/:stream or /syllabus/:stream)
       try {
-        const stream = await AcademicService.getStreamBySlug(streamSlug);
+        const [stream, subjects] = await Promise.all([
+          AcademicService.getStreamBySlug(streamSlug),
+          AcademicService.getSubjects(streamSlug)
+        ]);
         if (!stream) {
           showError('Stream Not Found', `The academic stream "${streamSlug}" does not exist or has been deactivated.`);
           return;
@@ -491,9 +494,6 @@
         sectionHeading.textContent = 'Academic Subjects';
         sectionSubheading.textContent = 'Select a subject to explore semester-wise curricula and papers.';
         updatePageMetadata(stream);
-
-        // Fetch active subjects strictly scoped to this stream
-        const subjects = await AcademicService.getSubjects(streamSlug);
 
         if (!subjects || subjects.length === 0) {
           emptyTitle.textContent = 'Curriculum Coming Soon';
